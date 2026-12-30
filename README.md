@@ -1,5 +1,7 @@
 # MAJOTO 0.9.0 · 3D 游戏引擎
 
+**简体中文** · [English](README.en.md)
+
 [下载 Windows 版本](https://github.com/nikaitong-hiro/MAJOTO/releases) · [MIT 许可证](LICENSE) · [数据来源](NOTICE.md) · [版本发布](Docs/Releases.md)
 
 本仓库只包含 MAJOTO 引擎、工具、测试和示例数据。可使用 PowerShell 7 在仓库根目录执行 `./Tools/Verify.ps1 -Configuration release` 来构建并测试。环境要求见下文。

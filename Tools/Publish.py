@@ -53,7 +53,7 @@ def inventory():
                 rel not in files, f'Invalid path {rel}')
         parts = PurePosixPath(rel).parts
         if len(parts) == 1:
-            require(rel in ('LICENSE', 'NOTICE.md', 'README.md', '.gitignore',
+            require(rel in ('LICENSE', 'NOTICE.md', 'README.md', 'README.en.md', '.gitignore',
                             'CMakePresets.json', 'CMakeLists.txt'), rel)
         else:
             require(parts[0] in ('Engine', 'Apps', 'cmake', 'Tools', 'Docs', 'Tests', 'Content'), rel)

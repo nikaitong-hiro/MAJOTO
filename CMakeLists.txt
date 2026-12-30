@@ -314,7 +314,29 @@ install(FILES Docs/Flood.md DESTINATION Docs)
 install(FILES Docs/Nuclear.md Docs/NuclearSolver.md DESTINATION Docs)
 install(FILES Docs/PhysicsLab.md DESTINATION Docs)
 install(FILES ${shader_outputs} DESTINATION bin/Shaders)
-install(FILES README.md LICENSE NOTICE.md DESTINATION .)
+install(FILES README.md README.en.md LICENSE NOTICE.md DESTINATION .)
+install(FILES
+  Docs/PressureCompute.md
+  Docs/FlowPatch.md
+  Docs/WheelLoads.md
+  Docs/RunningBoundary.md
+  Docs/PressureTransfer.md
+  Docs/MovingBoundary.md
+  Docs/GridStudy.md
+  Docs/VolumeWake.md
+  Docs/DepthHull.md
+  Docs/LoadStudy.md
+  Docs/WallStress.md
+  Docs/GasVolume.md
+  Docs/GasFlow.md
+  Docs/LocalShadow.md
+  Docs/ArmReach.md
+  Docs/LocalPose.md
+  Docs/Fill.md
+  Docs/Portrait.md
+  Docs/Fibre.md
+  Docs/Iris.md
+  DESTINATION Docs)
 install(FILES Docs/Releases.md DESTINATION Docs)
 install(FILES Docs/Contracts.md Docs/ShadowAtlas.md Docs/Transmission.md Docs/Lens.md Docs/Softbox.md DESTINATION Docs)
 install(FILES Docs/Assistant.md DESTINATION Docs)
