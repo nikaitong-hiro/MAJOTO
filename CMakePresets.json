@@ -1,0 +1,28 @@
+{
+  "version": 8,
+  "configurePresets": [
+    {
+      "name": "win64",
+      "displayName": "Windows x64 / Visual Studio 2026",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/out/build/win64",
+      "installDir": "${sourceDir}/out/MAJOTO",
+      "cacheVariables": {
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/MAJOTO",
+        "CMAKE_CONFIGURATION_TYPES": "Debug;RelWithDebInfo;Release",
+        "BUILD_TESTING": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {"name":"debug","configurePreset":"win64","configuration":"Debug"},
+    {"name":"profile","configurePreset":"win64","configuration":"RelWithDebInfo"},
+    {"name":"release","configurePreset":"win64","configuration":"Release"}
+  ],
+  "testPresets": [
+    {"name":"debug","configurePreset":"win64","configuration":"Debug","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}},
+    {"name":"profile","configurePreset":"win64","configuration":"RelWithDebInfo","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}},
+    {"name":"release","configurePreset":"win64","configuration":"Release","output":{"outputOnFailure":true},"execution":{"noTestsAction":"error"}}
+  ]
+}

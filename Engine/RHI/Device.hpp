@@ -1,0 +1,113 @@
+#pragma once
+#include "Platform/Window.hpp"
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace ge::rhi {
+using Bytes=std::span<const std::byte>;
+struct Vertex { float position[3], normal[3], tint[4], uv[2]; };
+static_assert(sizeof(Vertex)==48);
+struct Image {
+    unsigned width{},height{};
+    std::vector<std::uint8_t> rgba;
+};
+struct Stats {
+    std::string adapter;
+    std::uint64_t dedicated{},budget{},usage{},submitted{},completed{};
+    bool debug{};
+    unsigned samples=1;
+    bool sampleRead=false; // HDR multisample loads supported at the actual sample count.
+};
+struct Timing {
+    std::string pass;
+    double gpu_ms{};
+};
+struct Profile {
+    std::uint64_t serial{},target_bytes{},local_usage{},budget{};
+    std::vector<Timing> timings;
+};
+struct Mesh { virtual ~Mesh()=default; };
+struct Texture { virtual ~Texture()=default; };
+struct Pipeline { virtual ~Pipeline()=default; };
+using MeshPtr=std::shared_ptr<Mesh>;
+using TexturePtr=std::shared_ptr<Texture>;
+enum class BlockFormat { bc4,bc5,bc7 };
+// Slot 0 holds the base colour and slot 1 is reserved for the directional shadow.
+using TextureLayers=std::array<TexturePtr,4>;
+using PipelinePtr=std::shared_ptr<Pipeline>;
+// silhouette draws indexed, depth-biased edges in scene or scene2x.
+enum class Pass { triangle, solid, lines, sky, shadow, opaque, water, post, masked_shadow, filtered_shadow, composite, silhouette,
+                  sample_composite };
+// Record filter_front followed by filter_back in the same frame. The latter
+// can sample t7 for depth peeling. Both require Pass::filtered_shadow.
+enum class ShadowLayer { sun, local, atlas, filter_front, filter_back };
+// Applies to the swapchain depth buffer only. Shadow maps and HDR targets retain forward depth.
+enum class DepthOrder { forward, reversed };
+// supersampled is a full-scene colour pass. Draw the background and all
+// mutually occluding solids here. end_target() filters 2x per axis back into
+// main colour. Native-resolution overlays use the independent main depth.
+// scene2x renders sky/opaque to a double-width, double-height HDR buffer.
+// Pass::post samples the latest completed scene or scene2x at t0. The caller
+// chooses the reconstruction filter, including any meaning assigned to alpha.
+// backdrop is an independent half-width, half-height HDR pass. Pass::composite
+// samples this frame's scene or scene2x at t0, backdrop at t2 and a
+// prefiltered one-eighth-resolution copy of the backdrop at t3.
+// Pass::sample_composite exposes the same inputs with Texture2DMS<float4>
+// at t0 instead of the resolved image. Requires Stats::sampleRead.
+// Rendering reflections and supersampled geometry leaves both inputs intact.
+enum class Target { scene, reflection, supersampled, scene2x, backdrop };
+struct Draw {
+    PipelinePtr pipeline;
+    MeshPtr mesh;
+    TexturePtr texture;
+    std::array<float,60> params{}; // view-projection, model, tint, eye, lighting, options, shadow transform
+    std::uint32_t first_index{},index_count{}; // zero count draws the full remaining triangle range
+    std::array<float,3> local_origin{}; // b1, shared by local shadow casters and receivers
+};
+struct Options {
+    bool debug=false;
+    std::string adapter_filter;
+    DepthOrder main_depth=DepthOrder::forward;
+    // Upper bound for color and depth (1, 2 or 4). Stats reports the negotiated count.
+    unsigned samples=1;
+    // Optional second forward-depth map sampled at t6. Its extent is independent of the swap chain.
+    bool local_shadow=false;
+    // Independent forward-depth atlas at t7, shared by up to four projectors.
+    bool shadow_atlas=false;
+    // Two colour filters (t8, t10) paired with depths (t7, t9). Implies shadow_atlas.
+    bool transmission_atlas=false;
+};
+class Device {
+public:
+    virtual ~Device()=default;
+    virtual Stats stats() const=0;
+    virtual void resize(unsigned width,unsigned height)=0;
+    virtual PipelinePtr pipeline(Pass pass,Bytes vs,Bytes ps)=0;
+    virtual MeshPtr mesh(std::span<const Vertex> vertices,std::span<const std::uint32_t> indices)=0;
+    virtual MeshPtr stream(std::span<const Vertex> vertices,std::span<const std::uint32_t> indices)=0;
+    virtual TexturePtr texture(const Image& image)=0;
+    // May run on a worker alongside frame recording. Keep the device and input
+    // alive until return. All textures are ready for sampling, in input order.
+    virtual std::vector<TexturePtr> upload_rgba(std::span<const Image> images)=0;
+    virtual TexturePtr texture_bc7(unsigned width,unsigned height,Bytes blocks)=0;
+    virtual TexturePtr compressed(unsigned width,unsigned height,BlockFormat format,unsigned levels,Bytes blocks)=0;
+    virtual TexturePtr material(const TexturePtr& base,const TextureLayers& layers)=0;
+    virtual void begin(std::array<float,4> clear)=0;
+    virtual void begin_target(Target target)=0;
+    virtual void end_target()=0;
+    virtual void begin_range(std::string_view name)=0;
+    virtual void end_range()=0;
+    virtual const Profile& last_profile() const=0;
+    virtual void begin_shadow(ShadowLayer layer=ShadowLayer::sun)=0;
+    virtual void end_shadow()=0;
+    virtual void draw(const Draw& call)=0;
+    virtual Image end(bool capture=false,bool vsync=true)=0;
+    virtual void idle()=0;
+    virtual void verify()=0;
+};
+std::unique_ptr<Device> create_d3d12(platform::Surface surface,const Options& options={});
+}
