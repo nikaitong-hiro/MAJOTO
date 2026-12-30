@@ -8,6 +8,13 @@ MAJOTO is a C++20 engine prototype for Windows x64 with a Direct3D 12 renderer, 
 
 [Quick start](#quick-start) · [Build from source](#build-from-source) · [Scene editor](#scene-editor) · [Physics lab](#physics-lab) · [Flight and world systems](#flight-and-world-systems) · [Development previews](#development-previews) · [Scope and limitations](#scope-and-limitations)
 
+## Contributors
+
+| Contributor | Work |
+| --- | --- |
+| [nikaitong-hiro](https://github.com/nikaitong-hiro) | Project founder and maintainer. Sets the direction for engine design. |
+| **GPT** (AI coding assistant from OpenAI) | Helped write and revise engine code, write tests and prepare technical documentation. |
+
 ## Quick start
 
 Download the Windows x64 ZIP and extract it to a writable folder. Keep `bin/Content` and `bin/Shaders` in place. Back up source projects and saves before opening an older project. You need a GPU that supports Direct3D 12 feature level 12_0. The Windows Graphics Tools debug layer is required for `--debug-gpu` and automated GPU tests.

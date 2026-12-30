@@ -6,6 +6,15 @@
 
 本仓库只包含 MAJOTO 引擎、工具、测试和示例数据。可使用 PowerShell 7 在仓库根目录执行 `./Tools/Verify.ps1 -Configuration release` 来构建并测试。环境要求见下文。
 
+## 撰稿人一览
+
+| 参与者 | 工作内容 |
+| --- | --- |
+| [nikaitong-hiro](https://github.com/nikaitong-hiro) | 项目发起与维护，确定引擎设计方向 |
+| **GPT**（OpenAI 的 AI 编程助手） | 参与编写和修改引擎代码、编写测试及整理技术文档 |
+
+## 技术演示与开发记录
+
 [GPU 压力求解与逐帧性能对照 R19](Docs/PressureCompute.md)
 
 [车体局部加密风洞与侧风对照 R18](Docs/FlowPatch.md)
