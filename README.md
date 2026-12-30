@@ -2,7 +2,7 @@
 
 [下载 Windows 版本](https://github.com/nikaitong-hiro/MAJOTO/releases) · [MIT 许可证](LICENSE) · [数据来源](NOTICE.md) · [版本发布](Docs/Releases.md)
 
-本仓库只包含 MAJOTO 引擎、工具、测试和示例数据。《魔女岛》游戏工程、同人地图、个人扩展包和宣传片均独立管理。可使用 PowerShell 7 在仓库根目录执行 `./Tools/Verify.ps1 -Configuration release` 来构建并测试。环境要求见下文。
+本仓库只包含 MAJOTO 引擎、工具、测试和示例数据。可使用 PowerShell 7 在仓库根目录执行 `./Tools/Verify.ps1 -Configuration release` 来构建并测试。环境要求见下文。
 
 [GPU 压力求解与逐帧性能对照 R19](Docs/PressureCompute.md)
 
