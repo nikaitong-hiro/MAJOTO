@@ -33,6 +33,14 @@ struct Profile {
 };
 struct Mesh { virtual ~Mesh()=default; };
 struct Texture { virtual ~Texture()=default; };
+// Slot 1 advances once per instance. Rows map a mesh position into local space.
+struct Instance {
+    std::array<float,4> x{1,0,0,0},y{0,1,0,0},z{0,0,1,0},tint{1,1,1,1};
+};
+static_assert(sizeof(Instance)==64);
+struct InstanceBuffer { virtual ~InstanceBuffer()=default; };
+using InstancePtr=std::shared_ptr<InstanceBuffer>;
+enum class VertexLayout { mesh, instanced };
 struct Pipeline { virtual ~Pipeline()=default; };
 using MeshPtr=std::shared_ptr<Mesh>;
 using TexturePtr=std::shared_ptr<Texture>;
@@ -72,6 +80,8 @@ struct Draw {
     std::array<float,60> params{}; // view-projection, model, tint, eye, lighting, options, shadow transform
     std::uint32_t first_index{},index_count{}; // zero count draws the full remaining triangle range
     std::array<float,3> local_origin{}; // b1, shared by local shadow casters and receivers
+    InstancePtr instances{};
+    std::uint32_t first_instance{},instance_count{}; // explicit, nonempty range for an instanced layout
 };
 // Index span in a static mesh, with a row-major local-to-world affine transform.
 struct RayInstance {
@@ -97,7 +107,8 @@ public:
     virtual ~Device()=default;
     virtual Stats stats() const=0;
     virtual void resize(unsigned width,unsigned height)=0;
-    virtual PipelinePtr pipeline(Pass pass,Bytes vs,Bytes ps)=0;
+    virtual PipelinePtr pipeline(Pass pass,Bytes vs,Bytes ps,VertexLayout layout=VertexLayout::mesh)=0;
+    virtual InstancePtr instances(std::span<const Instance> rows)=0;
     virtual MeshPtr mesh(std::span<const Vertex> vertices,std::span<const std::uint32_t> indices)=0;
     virtual MeshPtr stream(std::span<const Vertex> vertices,std::span<const std::uint32_t> indices)=0;
     virtual TexturePtr texture(const Image& image)=0;

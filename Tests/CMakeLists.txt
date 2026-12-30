@@ -144,6 +144,14 @@ add_test(NAME Flood.SixTrials COMMAND "${CMAKE_COMMAND}"
 set_tests_properties(Flood.SixTrials PROPERTIES TIMEOUT 100 RUN_SERIAL TRUE)
 target_compile_definitions(EngineD3D12 PRIVATE GE_GPU_TESTS)
 add_executable(GpuTests GpuTests.cpp)
+set(instance_shader "${CMAKE_CURRENT_SOURCE_DIR}/../Engine/Renderer/Shaders/Scene.hlsl")
+set(instance_output "${shader_dir}/Scene.instances.dxil")
+add_custom_command(OUTPUT "${instance_output}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${shader_dir}"
+    COMMAND "${DXC_EXECUTABLE}" -T vs_6_0 -E vsInstances -WX -Fo "${instance_output}" "${instance_shader}"
+    DEPENDS "${instance_shader}" "${CMAKE_CURRENT_SOURCE_DIR}/../Engine/Renderer/Shaders/Frame.hlsli" "${DXC_EXECUTABLE}" VERBATIM)
+add_custom_target(InstanceShader DEPENDS "${instance_output}")
+add_dependencies(GpuTests InstanceShader)
 set(ray_order_outputs)
 foreach(entry IN ITEMS vsMain psMain psCopy psColour)
   string(SUBSTRING "${entry}" 0 2 stage)

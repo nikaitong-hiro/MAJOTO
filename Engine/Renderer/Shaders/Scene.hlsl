@@ -25,6 +25,13 @@ VOut vsMain(float3 p:POSITION,float3 n:NORMAL,float4 color:COLOR,float2 uv:TEXCO
     v.tex=options.x==7?p.xz:uv;
     return v;
 }
+VOut vsInstances(float3 p:POSITION,float3 n:NORMAL,float4 color:COLOR,float2 uv:TEXCOORD,
+                 float4 x:INSTANCE0,float4 y:INSTANCE1,float4 z:INSTANCE2,float4 pigment:INSTANCE3) {
+    float4 local=float4(p,1);
+    float3x3 cofactor=float3x3(cross(y.xyz,z.xyz),cross(z.xyz,x.xyz),cross(x.xyz,y.xyz));
+    float3 normal=mul(cofactor,n)*(dot(x.xyz,cofactor[0])<0?-1.:1.);
+    return vsMain(float3(dot(x,local),dot(y,local),dot(z,local)),normal,color*pigment,uv);
+}
 float visibility(float3 p){
     float3 q=mul(sun,float4(p,1));
     float2 uv=q.xy*float2(.5,-.5)+.5;

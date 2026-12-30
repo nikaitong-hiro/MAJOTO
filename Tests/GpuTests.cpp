@@ -1001,6 +1001,42 @@ int main(int argc,char** argv) try {
             Draw d=q;d.texture=t;gpu.begin({0,0,0,1});gpu.draw(d);
             return gpu.end(true,false).rgba;
         };
+        // The first instance is deliberately blue and must be skipped by the subrange.
+        std::array<Instance,3> plants{};
+        plants[0].tint={0,0,1,1};
+        plants[1].x={.5f,0,0,-.5f};plants[1].tint={1,0,0,1};
+        plants[2].x={.5f,0,0,.5f};plants[2].tint={0,1,0,1};
+        expect_error("instance buffer size",[&]{gpu.instances({});});
+        expect_error("indexed geometry",[&]{gpu.pipeline(Pass::triangle,shader("Bootstrap.vs.dxil"),
+                                     shader("Bootstrap.ps.dxil"),VertexLayout::instanced);});
+        Draw batch=q;
+        batch.pipeline=gpu.pipeline(Pass::solid,shader("Scene.instances.dxil"),shader("Scene.ps.dxil"),VertexLayout::instanced);
+        batch.texture=gpu.texture({1,1,{255,255,255,255}});
+        batch.instances=gpu.instances(plants);
+        gpu.begin({0,0,0,1});
+        expect_error("inside a frame",[&]{gpu.instances(plants);});
+        expect_error("instance range",[&]{gpu.draw(batch);});
+        batch.first_instance=1;batch.instance_count=3;
+        expect_error("instance range",[&]{gpu.draw(batch);});
+        batch.first_instance=~0u;batch.instance_count=2;
+        expect_error("instance range",[&]{gpu.draw(batch);});
+        batch.first_instance=1;
+        auto invalid=batch;invalid.pipeline=q.pipeline;
+        expect_error("Unexpected instance",[&]{gpu.draw(invalid);});
+        invalid.instances.reset();invalid.pipeline=batch.pipeline;
+        expect_error("instance range",[&]{gpu.draw(invalid);});
+        gpu.draw(batch);batch.instances.reset();
+        const auto combined=gpu.end(true,false).rgba;
+        gpu.begin({0,0,0,1});
+        for(unsigned i:{1u,2u}){
+            auto single=q;single.texture=batch.texture;
+            single.params[16]=plants[i].x[0];single.params[19]=plants[i].x[3];
+            std::ranges::copy(plants[i].tint,single.params.begin()+32);gpu.draw(single);
+        }
+        GE_REQUIRE(combined==gpu.end(true,false).rgba);
+        const auto left=4*(img.width*(img.height/2)+img.width/4),right=left+2*img.width;
+        GE_REQUIRE(combined[left]>200&&combined[left+1]==0&&combined[right]==0&&combined[right+1]>200);
+        std::cout<<"PASS indexed instances, first instance, transform, tint and bounds\n";
         // An 8x4 BC1 texture has two blocks at level 0 and one in each mip tail.
         // Sample both endpoint selectors and compare the entire rendered image with RGBA.
         std::array<std::uint16_t,20> bc1{0xf800,0x07e0,0,0,0xf800,0x07e0,0x5555,0x5555};

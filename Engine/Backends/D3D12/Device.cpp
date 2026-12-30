@@ -57,6 +57,11 @@ struct NativeMesh final : Mesh {
         }
     }
 };
+struct NativeInstances final : InstanceBuffer {
+    Resource data;
+    D3D12_VERTEX_BUFFER_VIEW vb{};
+    UINT count{};
+};
 struct NativeTexture final : Texture {
     Resource image;
     std::array<Resource,localSlot-2> layers;
@@ -69,6 +74,7 @@ struct Attachment {
 };
 struct NativePipeline final : Pipeline {
     Pass pass{};
+    bool instanced{};
     ComPtr<ID3D12PipelineState> state;
 };
 struct Event {
@@ -542,7 +548,7 @@ public:
         width_=w; height_=h;
         targets();
     }
-    PipelinePtr pipeline(Pass pass,Bytes vs,Bytes ps) override {
+    PipelinePtr pipeline(Pass pass,Bytes vs,Bytes ps,VertexLayout layout=VertexLayout::mesh) override {
         if(pass==Pass::sample_composite && !stats_.sampleRead)
             throw std::logic_error("sample composite requires multisample HDR loads");
         validate_dxil(vs,"vertex shader");
@@ -554,17 +560,24 @@ public:
         if(pass!=Pass::shadow) validate_dxil(ps,"pixel shader");
         auto pipe=std::make_shared<NativePipeline>();
         pipe->pass=pass;
+        pipe->instanced=layout==VertexLayout::instanced;
+        if(!pipe->instanced && layout!=VertexLayout::mesh)throw std::invalid_argument("Invalid vertex layout");
+        if(pipe->instanced && !indexed)throw std::invalid_argument("Instancing requires indexed geometry");
         D3D12_INPUT_ELEMENT_DESC input[]={
             {"POSITION",0,DXGI_FORMAT_R32G32B32_FLOAT,0,0,D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,0},
             {"NORMAL",0,DXGI_FORMAT_R32G32B32_FLOAT,0,12,D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,0},
             {"COLOR",0,DXGI_FORMAT_R32G32B32A32_FLOAT,0,24,D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,0},
-            {"TEXCOORD",0,DXGI_FORMAT_R32G32_FLOAT,0,40,D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,0}
+            {"TEXCOORD",0,DXGI_FORMAT_R32G32_FLOAT,0,40,D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,0},
+            {"INSTANCE",0,DXGI_FORMAT_R32G32B32A32_FLOAT,1,0,D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA,1},
+            {"INSTANCE",1,DXGI_FORMAT_R32G32B32A32_FLOAT,1,16,D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA,1},
+            {"INSTANCE",2,DXGI_FORMAT_R32G32B32A32_FLOAT,1,32,D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA,1},
+            {"INSTANCE",3,DXGI_FORMAT_R32G32B32A32_FLOAT,1,48,D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA,1}
         };
         D3D12_GRAPHICS_PIPELINE_STATE_DESC d{};
         if(rayPass&&!rayRoot_)throw std::logic_error("inline ray queries unavailable");
         d.pRootSignature=rayPass?rayRoot_.Get():root_.Get(); d.VS={vs.data(),vs.size()};
         if(pass!=Pass::shadow) d.PS={ps.data(),ps.size()};
-        if(indexed) d.InputLayout={input,pass==Pass::shadow?1u:4u};
+        if(indexed) d.InputLayout={input,pipe->instanced?8u:pass==Pass::shadow?1u:4u};
         auto& b=d.BlendState.RenderTarget[0];
         b.SrcBlend=b.SrcBlendAlpha=D3D12_BLEND_ONE;
         b.DestBlend=b.DestBlendAlpha=D3D12_BLEND_ZERO;
@@ -599,6 +612,21 @@ public:
         if(FAILED(hr)) verify();
         check(hr,"GraphicsPipelineState (shader/root signature)",gpu_.Get());
         return pipe;
+    }
+    InstancePtr instances(std::span<const Instance> rows) override {
+        outside_frame();
+        if(rows.empty() || rows.size_bytes()>UINT_MAX)throw std::invalid_argument("Invalid instance buffer size");
+        auto obj=std::make_shared<NativeInstances>();
+        const auto bytes=UINT(rows.size_bytes());
+        obj->data=buffer(bytes,D3D12_HEAP_TYPE_DEFAULT,D3D12_RESOURCE_STATE_COMMON);
+        auto upload=stage(rows.data(),bytes,bytes,1);
+        begin_copy();
+        copy_->CopyBufferRegion(obj->data.Get(),0,upload.Get(),0,bytes);
+        transition(copy_.Get(),obj->data.Get(),D3D12_RESOURCE_STATE_COPY_DEST,D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);
+        finish_copy();
+        obj->vb={obj->data->GetGPUVirtualAddress(),bytes,sizeof(Instance)};
+        obj->count=UINT(rows.size());
+        return obj;
     }
     MeshPtr mesh(std::span<const Vertex> vertices,std::span<const std::uint32_t> indices) override {
         outside_frame();
@@ -954,6 +982,14 @@ public:
         if(!active_ || !p || is_shadow(p->pass)!=shadow_ ||
            (p->pass==Pass::filtered_shadow)!=(writing_filter_>=0))
             throw std::logic_error("Invalid pass");
+        auto* batch=dynamic_cast<NativeInstances*>(call.instances.get());
+        if(p->instanced){
+            if(!batch || !call.instance_count || call.first_instance>=batch->count ||
+               call.instance_count>batch->count-call.first_instance)
+                throw std::invalid_argument("Invalid instance range");
+        }else if(call.instances || call.first_instance || call.instance_count){
+            throw std::invalid_argument("Unexpected instance data");
+        }
         const bool perSample=p->pass==Pass::sample_composite;
         const bool composite=perSample || p->pass==Pass::composite;
         if(composite && (offscreen_>=0 || !sceneReady_ || !backdropReady_))
@@ -1007,11 +1043,16 @@ public:
             if(shadow_)first.ptr+=UINT64(slots)*(writing_filter_==1?2:1)*srv_stride_;
             cmd_->SetGraphicsRootDescriptorTable(1,first);
         }
+        if(batch){
+            hold.push_back(call.instances);
+            cmd_->IASetVertexBuffers(1,1,&batch->vb);
+        }
         cmd_->IASetVertexBuffers(0,1,&m->vb);
         cmd_->IASetIndexBuffer(&m->ib);
         if(call.first_index>=m->count || call.first_index%3 || call.index_count%3 ||
            call.index_count>m->count-call.first_index)throw std::invalid_argument("Invalid mesh index range");
-        cmd_->DrawIndexedInstanced(call.index_count?call.index_count:m->count-call.first_index,1,call.first_index,0,0);
+        cmd_->DrawIndexedInstanced(call.index_count?call.index_count:m->count-call.first_index,
+                                    batch?call.instance_count:1,call.first_index,0,call.first_instance);
     }
     Image end(bool capture,bool vsync) override {
         if(!active_ || shadow_ || front_ready_ || offscreen_>=0 || range_open_) throw std::logic_error("Incomplete frame");
