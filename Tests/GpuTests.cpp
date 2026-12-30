@@ -791,6 +791,63 @@ static void check_transmission(){
     d->idle();d->verify();
     std::cout<<"PASS transmission RGB 56/80/144, front / between / behind, alpha hole, order, duplicate, third omitted, four tiles, clear, resize\n";
 }
+static int check_additive(){
+    platform::Window win(L"MAJOTO | additive lighting",160,96,false);
+    const auto vs=shader("RayOrder.vsMain.dxil"),ps=shader("RayOrder.psColour.dxil");
+    for(unsigned samples:{1u,4u})for(auto order:{DepthOrder::forward,DepthOrder::reversed}){
+        auto device=create_d3d12(win.surface(),{true,{},order,samples});
+        auto& gpu=*device;
+        const auto white=gpu.texture({1,1,{255,255,255,255}});
+        Draw copy{gpu.pipeline(Pass::post,shader("Post.vs.dxil"),shader("RayOrder.psCopy.dxil"))};
+        const std::array<unsigned,6> indices{0,1,2,0,2,3};
+        const std::array<Pass,3> backgrounds{Pass::solid,Pass::opaque,Pass::world};
+        const std::array<Pass,3> glows{Pass::additive,Pass::scene_additive,Pass::world_additive};
+        const std::array<Target,3> full{Target::supersampled,Target::scene,Target::world};
+        const std::array<Target,3> twice{Target::supersampled,Target::scene2x,Target::world2x};
+        for(unsigned mode=0;mode<3;++mode){
+            auto opaque=gpu.pipeline(backgrounds[mode],vs,ps);
+            auto glow=gpu.pipeline(glows[mode],vs,ps);
+            auto wrong=gpu.pipeline(glows[(mode+1)%3],vs,ps);
+            const auto layer=[&](PipelinePtr pipeline,float z,std::array<float,4> colour){
+                std::array<Vertex,4> vertices{};
+                for(unsigned i=0;i<4;++i){
+                    vertices[i].position[0]=i==1||i==2?1.f:-1.f;
+                    vertices[i].position[1]=i>1?1.f:-1.f;
+                    vertices[i].position[2]=mode!=1&&order==DepthOrder::reversed?1.f-z:z;
+                }
+                Draw d{pipeline,gpu.mesh(vertices,indices),white};
+                std::copy(colour.begin(),colour.end(),d.params.begin());
+                return d;
+            };
+            const auto wall=layer(opaque,.6f,{0,0,.25f,.625f});
+            const auto red=layer(glow,.2f,{.5f,0,0,.5f});
+            const auto green=layer(glow,.4f,{0,.5f,0,.25f});
+            const auto hidden=layer(glow,.8f,{1,1,1,1});
+            const auto clear=layer(glow,.1f,{1,1,1,0});
+            auto bad=red;bad.pipeline=wrong;
+            for(bool high:{false,true})for(bool swap:{false,true}){
+                gpu.begin({0,0,0,0});
+                if(mode||high)gpu.begin_target((high?twice:full)[mode]);
+                expect_error(mode==1?"world":"additive",[&]{gpu.draw(bad);});
+                gpu.draw(wall);gpu.draw(hidden);gpu.draw(clear);
+                gpu.draw(swap?green:red);gpu.draw(swap?red:green);
+                if(mode||high)gpu.end_target();
+                if(mode)gpu.draw(copy);
+                const auto image=gpu.end(true,false);
+                // The front, fully transparent fragment cannot hide either light.
+                // A depth write by red would hide green in one of the two orders.
+                GE_REQUIRE(image.rgba.size()==160u*96u*4u);
+                const auto* p=image.rgba.data()+4*(48*160+80);
+                GE_REQUIRE(std::abs(int(p[0])-64)<=1 && std::abs(int(p[1])-32)<=1 && std::abs(int(p[2])-64)<=1);
+                // The supersample filter can independently assign output alpha.
+                if(mode||!high)GE_REQUIRE(std::abs(int(p[3])-159)<=1);
+            }
+        }
+        gpu.idle();gpu.verify();
+    }
+    std::cout<<"PASS additive lighting, opaque occlusion, transparency, order, target alpha, HDR, reverse Z and MSAA\n";
+    return 0;
+}
 // The same dynamic scene is traversed with and without CPU frame readback.
 // A missing or stale TLAS, a cleared target, or a lost binding changes the mask.
 static int check_world_depth(){
@@ -927,6 +984,7 @@ static int check_ray_order(){
     return 0;
 }
 int main(int argc,char** argv) try {
+    if(argc==2 && std::string_view(argv[1])=="--additive")return check_additive();
     if(argc==2 && std::string_view(argv[1])=="--world-depth")return check_world_depth();
     if(argc==2 && std::string_view(argv[1])=="--ray-order")return check_ray_order();
     if(argc==2 && std::string_view(argv[1])=="--transmission"){check_transmission();return 0;}

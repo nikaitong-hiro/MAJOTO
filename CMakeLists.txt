@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 4.2)
-project(MAJOTO VERSION 0.9.2 LANGUAGES CXX)
+project(MAJOTO VERSION 0.9.3 LANGUAGES CXX)
 include(cmake/PhysicsModules.cmake)
 set(MAJOTO_PHYSICS_EXCLUDE "" CACHE STRING "Never package these physics modules")
 option(MAJOTO_PHYSICS_ONLY "Build the selected solvers without the Windows engine and tools" OFF)

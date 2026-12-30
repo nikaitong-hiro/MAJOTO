@@ -553,9 +553,10 @@ public:
             throw std::logic_error("sample composite requires multisample HDR loads");
         validate_dxil(vs,"vertex shader");
         const bool shadow=is_shadow(pass);
-        const bool worldPass=pass==Pass::world||pass==Pass::ray_world;
+        const bool worldPass=pass==Pass::world||pass==Pass::ray_world||pass==Pass::world_additive;
+        const bool additive=pass==Pass::additive||pass==Pass::scene_additive||pass==Pass::world_additive;
         const bool rayPass=pass==Pass::ray_solid||pass==Pass::ray_opaque||pass==Pass::ray_world;
-        bool indexed=shadow || rayPass || worldPass || pass==Pass::solid || pass==Pass::lines ||
+        bool indexed=shadow || additive || rayPass || worldPass || pass==Pass::solid || pass==Pass::lines ||
             pass==Pass::opaque || pass==Pass::silhouette || pass==Pass::water;
         if(pass!=Pass::shadow) validate_dxil(ps,"pixel shader");
         auto pipe=std::make_shared<NativePipeline>();
@@ -584,7 +585,10 @@ public:
         b.BlendOp=b.BlendOpAlpha=D3D12_BLEND_OP_ADD;
         b.LogicOp=D3D12_LOGIC_OP_NOOP;
         b.RenderTargetWriteMask=D3D12_COLOR_WRITE_ENABLE_ALL;
-        if(pass==Pass::water){
+        if(additive){
+            b.BlendEnable=TRUE;b.SrcBlend=D3D12_BLEND_SRC_ALPHA;b.DestBlend=D3D12_BLEND_ONE;
+            b.RenderTargetWriteMask=D3D12_COLOR_WRITE_ENABLE_RED|D3D12_COLOR_WRITE_ENABLE_GREEN|D3D12_COLOR_WRITE_ENABLE_BLUE;
+        }else if(pass==Pass::water){
             b.BlendEnable=TRUE;b.SrcBlend=D3D12_BLEND_SRC_ALPHA;b.DestBlend=D3D12_BLEND_INV_SRC_ALPHA;
         }
         d.SampleMask=UINT_MAX; d.SampleDesc.Count=shadow?1:stats_.samples;
@@ -598,15 +602,15 @@ public:
         // plus raster subpixel error. A constant bias fails on edge-on cards.
         if(pass==Pass::silhouette)d.RasterizerState.SlopeScaledDepthBias=4.75f;
         d.DepthStencilState.DepthEnable=indexed && pass!=Pass::lines;
-        d.DepthStencilState.DepthWriteMask=d.DepthStencilState.DepthEnable && pass!=Pass::water?
+        d.DepthStencilState.DepthWriteMask=d.DepthStencilState.DepthEnable && !additive && pass!=Pass::water?
             D3D12_DEPTH_WRITE_MASK_ALL:D3D12_DEPTH_WRITE_MASK_ZERO;
-        d.DepthStencilState.DepthFunc=(worldPass||pass==Pass::solid||pass==Pass::ray_solid) && reverse_depth_?
+        d.DepthStencilState.DepthFunc=(worldPass||pass==Pass::additive||pass==Pass::solid||pass==Pass::ray_solid) && reverse_depth_?
             D3D12_COMPARISON_FUNC_GREATER_EQUAL:D3D12_COMPARISON_FUNC_LESS_EQUAL;
         d.DSVFormat=depth_format;
         d.PrimitiveTopologyType=D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
         if(!shadow || pass==Pass::filtered_shadow) {
             d.NumRenderTargets=1;
-            d.RTVFormats[0]=(worldPass || pass==Pass::opaque || pass==Pass::ray_opaque || pass==Pass::silhouette || pass==Pass::sky || pass==Pass::water)?hdr_format:color_format;
+            d.RTVFormats[0]=(worldPass || pass==Pass::scene_additive || pass==Pass::opaque || pass==Pass::ray_opaque || pass==Pass::silhouette || pass==Pass::sky || pass==Pass::water)?hdr_format:color_format;
         }
         auto hr=gpu_->CreateGraphicsPipelineState(&d,IID_PPV_ARGS(&pipe->state));
         if(FAILED(hr)) verify();
@@ -994,16 +998,20 @@ public:
         const bool composite=perSample || p->pass==Pass::composite;
         if(composite && (offscreen_>=0 || !sceneReady_ || !backdropReady_))
             throw std::logic_error("composite requires completed scene and backdrop in this frame");
-        const bool worldPass=p->pass==Pass::world||p->pass==Pass::ray_world;
+        const bool worldPass=p->pass==Pass::world||p->pass==Pass::ray_world||p->pass==Pass::world_additive;
+        if(p->pass==Pass::additive && offscreen_!=-1 && offscreen_!=int(detail))
+            throw std::logic_error("additive requires main or supersampled target");
+        if(p->pass==Pass::scene_additive && offscreen_!=0 && offscreen_!=int(hdrDetail))
+            throw std::logic_error("scene additive requires scene target");
         if(worldPass!=world_target_)
             throw std::logic_error("world draw requires a matching world target");
         if(offscreen_==int(backdrop) && p->pass!=Pass::sky && p->pass!=Pass::opaque)
             throw std::logic_error("incompatible backdrop pass");
-        if(offscreen_==int(detail) && p->pass!=Pass::solid && p->pass!=Pass::ray_solid && p->pass!=Pass::lines && p->pass!=Pass::triangle)
+        if(offscreen_==int(detail) && p->pass!=Pass::additive && p->pass!=Pass::solid && p->pass!=Pass::ray_solid && p->pass!=Pass::lines && p->pass!=Pass::triangle)
             throw std::logic_error("incompatible supersampled pass");
         if(p->pass==Pass::silhouette && offscreen_!=0 && offscreen_!=int(hdrDetail))
             throw std::logic_error("silhouette requires HDR scene");
-        if(!worldPass && offscreen_==int(hdrDetail) && p->pass!=Pass::sky && p->pass!=Pass::opaque && p->pass!=Pass::ray_opaque && p->pass!=Pass::silhouette)
+        if(!worldPass && offscreen_==int(hdrDetail) && p->pass!=Pass::scene_additive && p->pass!=Pass::sky && p->pass!=Pass::opaque && p->pass!=Pass::ray_opaque && p->pass!=Pass::silhouette)
             throw std::logic_error("incompatible scene2x pass");
         auto& hold=ring_[index_].retained;
         hold.push_back(call.pipeline);

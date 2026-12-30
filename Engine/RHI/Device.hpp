@@ -50,8 +50,10 @@ enum class BlockFormat { bc4,bc5,bc7,bc1 };
 using TextureLayers=std::array<TexturePtr,4>;
 using PipelinePtr=std::shared_ptr<Pipeline>;
 // silhouette draws indexed, depth-biased edges in scene or scene2x.
+// Additive passes accumulate RGB * source alpha behind a depth test and keep depth and target alpha intact.
+// Use additive on main/supersampled, scene_additive on scene/scene2x and world_additive on world/world2x.
 enum class Pass { triangle, solid, lines, sky, shadow, opaque, water, post, masked_shadow, filtered_shadow, composite, silhouette,
-                  sample_composite, ray_solid, ray_opaque, world, ray_world };
+                  sample_composite, ray_solid, ray_opaque, world, ray_world, additive, scene_additive, world_additive };
 // Record filter_front followed by filter_back in the same frame. The latter
 // can sample t7 for depth peeling. Both require Pass::filtered_shadow.
 enum class ShadowLayer { sun, local, atlas, filter_front, filter_back };

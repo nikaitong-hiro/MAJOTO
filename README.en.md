@@ -1,4 +1,4 @@
-# MAJOTO 0.9.2 · 3D game engine
+# MAJOTO 0.9.3 · 3D game engine
 
 [简体中文](README.md) · **English**
 
@@ -15,7 +15,11 @@ MAJOTO is a C++20 engine prototype for Windows x64 with a Direct3D 12 renderer, 
 | [nikaitong-hiro](https://github.com/nikaitong-hiro) | Project founder and maintainer. Sets the direction for engine design. |
 | **GPT-6.3Astra** | Helped write and revise engine code, write tests and prepare technical documentation. |
 
-## What's new in 0.9.2
+## What's new in 0.9.3
+
+The main and HDR targets support additive lighting effects. Opaque geometry can hide a glow behind a wall, and overlapping glows can add light without changing depth or destination alpha. See [graphics resource requirements](Docs/Contracts.md#图形资源).
+
+### 0.9.2 · Instanced drawing
 
 The Direct3D 12 renderer can now draw multiple copies of an indexed mesh in one call. Each copy has its own transform and tint. Use a shared instance buffer and select a range per draw to skip off-screen regions without uploading a new buffer. The GPU test checks the rendered pixels against individual draws and exercises invalid ranges. Existing single-mesh calls keep their defaults. Rebuild C++ clients after updating the RHI.
 

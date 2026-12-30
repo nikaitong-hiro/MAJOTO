@@ -42,6 +42,8 @@
 
 ## 图形资源
 
+- 光晕等加色效果在不透明物体之后绘制。片元着色器输出未预乘透明度的颜色，混合结果为 `目标 RGB + 源 RGB × 源 alpha`。保留目标 alpha 和深度。`Pass::additive` 用于主画面和 `supersampled`，`Pass::world_additive` 用于 `world` 和 `world2x`，两者遵循设备深度方向。`Pass::scene_additive` 用于 `scene` 和 `scene2x`，沿用正向深度。这些通道均支持索引网格和实例化。错误的目标组合会在提交绘制前报错。
+
 - 通过 `Device::instances` 在帧外上传非空的静态实例表。每条 `Instance` 记录为 64 字节，依次为局部仿射变换的三个行向量和 RGBA 颜色乘数，初始值为单位变换和白色。HLSL 顶点输入语义为 `INSTANCE0` 到 `INSTANCE3`，每项为 `float4`。矩阵的最后一列是平移量。
 - 选择 `VertexLayout::instanced`，设置 `Draw::instances`、`first_instance` 和 `instance_count`。实例计数必须大于零，整个区间必须落在缓冲区内。可在同一帧内复用若干区间。缓冲区由提交帧持有直到对应的 GPU 工作完成。全屏绘制不接受此布局。普通布局不接受实例数据。
 - `Scene.hlsl` 的 `vsInstances` 展示如何在网格变换之前应用实例变换，以及如何处理非均匀缩放下的法线。已有自定义 RHI 后端需要实现新的顶点布局参数和实例上传接口。光追场景继续按 `RayInstance` 提交。
