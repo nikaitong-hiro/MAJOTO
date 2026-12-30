@@ -13,7 +13,7 @@ MAJOTO is a C++20 engine prototype for Windows x64 with a Direct3D 12 renderer, 
 | Contributor | Work |
 | --- | --- |
 | [nikaitong-hiro](https://github.com/nikaitong-hiro) | Project founder and maintainer. Sets the direction for engine design. |
-| **GPT** (AI coding assistant from OpenAI) | Helped write and revise engine code, write tests and prepare technical documentation. |
+| **GPT-6.3Astra** (AI coding assistant from OpenAI) | Helped write and revise engine code, write tests and prepare technical documentation. |
 
 ## Quick start
 
