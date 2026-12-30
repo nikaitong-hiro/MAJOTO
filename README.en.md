@@ -1,4 +1,4 @@
-# MAJOTO 0.9.0 · 3D game engine
+# MAJOTO 0.9.1 · 3D game engine
 
 [简体中文](README.md) · **English**
 
@@ -14,6 +14,10 @@ MAJOTO is a C++20 engine prototype for Windows x64 with a Direct3D 12 renderer, 
 | --- | --- |
 | [nikaitong-hiro](https://github.com/nikaitong-hiro) | Project founder and maintainer. Sets the direction for engine design. |
 | **GPT-6.3Astra** (AI coding assistant from OpenAI) | Helped write and revise engine code, write tests and prepare technical documentation. |
+
+## What's new in 0.9.1
+
+The Direct3D 12 backend now uploads BC1 textures and their mipmaps directly. GPU tests compare a rendered BC1 texture with an RGBA8 reference and check the size of a 12-level mip chain for a non-square texture. See [graphics resource requirements](Docs/Contracts.md#图形资源).
 
 ## Quick start
 

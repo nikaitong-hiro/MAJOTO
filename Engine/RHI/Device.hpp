@@ -36,7 +36,8 @@ struct Texture { virtual ~Texture()=default; };
 struct Pipeline { virtual ~Pipeline()=default; };
 using MeshPtr=std::shared_ptr<Mesh>;
 using TexturePtr=std::shared_ptr<Texture>;
-enum class BlockFormat { bc4,bc5,bc7 };
+// Keep the numeric values of previously supported formats stable.
+enum class BlockFormat { bc4,bc5,bc7,bc1 };
 // Slot 0 holds the base colour and slot 1 is reserved for the directional shadow.
 using TextureLayers=std::array<TexturePtr,4>;
 using PipelinePtr=std::shared_ptr<Pipeline>;

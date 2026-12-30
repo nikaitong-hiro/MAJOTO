@@ -1001,6 +1001,34 @@ int main(int argc,char** argv) try {
             Draw d=q;d.texture=t;gpu.begin({0,0,0,1});gpu.draw(d);
             return gpu.end(true,false).rgba;
         };
+        // An 8x4 BC1 texture has two blocks at level 0 and one in each mip tail.
+        // Sample both endpoint selectors and compare the entire rendered image with RGBA.
+        std::array<std::uint16_t,20> bc1{0xf800,0x07e0,0,0,0xf800,0x07e0,0x5555,0x5555};
+        const auto bytes=std::as_bytes(std::span(bc1));
+        expect_error("byte count",[&]{gpu.compressed(8,4,BlockFormat::bc1,4,bytes.first(39));});
+        expect_error("levels",[&]{gpu.compressed(8,4,BlockFormat::bc1,5,bytes);});
+        expect_error("texture size",[&]{gpu.compressed(6,4,BlockFormat::bc1,1,bytes.first(16));});
+        auto fullChain=gpu.compressed(8,4,BlockFormat::bc1,4,bytes);
+        GE_REQUIRE(fullChain!=nullptr);
+        Image referenceBC1{8,4,std::vector<std::uint8_t>(128)};
+        for(unsigned i=0;i<32;++i){
+            referenceBC1.rgba[4*i+(i%8>=4?1u:0u)]=255;
+            referenceBC1.rgba[4*i+3]=255;
+        }
+        const auto compressedFrame=sample(gpu.compressed(8,4,BlockFormat::bc1,1,bytes.first(16)));
+        GE_REQUIRE(compressedFrame==sample(gpu.texture(referenceBC1)));
+        GE_REQUIRE(compressedFrame[4*(img.width*(img.height/2)+img.width/4)]>100);
+        GE_REQUIRE(compressedFrame[4*(img.width*(img.height/2)+3*img.width/4)+1]>100);
+        // Non-power-of-two pitches cross block boundaries repeatedly down to 1x1.
+        // All levels must sample green regardless of minification.
+        std::vector<std::uint16_t> green(9032312/2,0);
+        for(std::size_t i=0;i<green.size();i+=4)green[i]=0x07e0;
+        const auto chain=std::as_bytes(std::span(green));
+        expect_error("byte count",[&]{gpu.compressed(3360,4032,BlockFormat::bc1,12,chain.first(chain.size()-8));});
+        expect_error("byte count",[&]{gpu.compressed(3360,4032,BlockFormat::bc1,11,chain);});
+        GE_REQUIRE(sample(gpu.compressed(3360,4032,BlockFormat::bc1,12,chain))==
+                   sample(gpu.texture({1,1,{0,255,0,255}})));
+        std::cout<<"PASS BC1 sampling, RGBA comparison, 12 NPOT mips and byte bounds\n";
         const auto expected=sample(gpu.texture(maps[1]));
         auto first=std::async(std::launch::async,[&]{return gpu.upload_rgba(maps);});
         gpu.begin({0,0,0,1});

@@ -691,6 +691,7 @@ public:
            levels>unsigned(std::bit_width(std::max(w,h))))throw std::invalid_argument("Invalid block texture size or levels");
         DXGI_FORMAT format{};
         switch(kind){
+            case BlockFormat::bc1:format=DXGI_FORMAT_BC1_UNORM;break;
             case BlockFormat::bc4:format=DXGI_FORMAT_BC4_UNORM;break;
             case BlockFormat::bc5:format=DXGI_FORMAT_BC5_UNORM;break;
             case BlockFormat::bc7:format=DXGI_FORMAT_BC7_UNORM;break;

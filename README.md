@@ -1,4 +1,4 @@
-# MAJOTO 0.9.0 · 3D 游戏引擎
+# MAJOTO 0.9.1 · 3D 游戏引擎
 
 **简体中文** · [English](README.en.md)
 
@@ -14,6 +14,8 @@
 | **GPT-6.3Astra**（OpenAI 的 AI 编程助手） | 参与编写和修改引擎代码、编写测试及整理技术文档 |
 
 ## 技术演示与开发记录
+
+**0.9.1 · 压缩纹理**　Direct3D 12 后端可以直接上传 BC1 纹理及其多级缩小图。GPU 测试对照 BC1 和 RGBA8 的渲染结果，也检查非方形纹理的 12 级数据与错误长度。参见[图形资源约定](Docs/Contracts.md#图形资源)。
 
 [GPU 压力求解与逐帧性能对照 R19](Docs/PressureCompute.md)
 
