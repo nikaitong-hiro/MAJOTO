@@ -1,4 +1,4 @@
-# MAJOTO 0.9.0 · 自研 3D 游戏引擎
+# MAJOTO 0.9.0 · 3D 游戏引擎
 
 [下载 Windows 版本](https://github.com/nikaitong-hiro/MAJOTO/releases) · [MIT 许可证](LICENSE) · [数据来源](NOTICE.md) · [版本发布](Docs/Releases.md)
 
