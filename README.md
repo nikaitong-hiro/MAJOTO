@@ -6,7 +6,7 @@
 
 本仓库只包含 MAJOTO 引擎、工具、测试和示例数据。可使用 PowerShell 7 在仓库根目录执行 `./Tools/Verify.ps1 -Configuration release` 来构建并测试。环境要求见下文。
 
-## 撰稿人一览
+## 撰稿人
 
 | 参与者 | 工作内容 |
 | --- | --- |
