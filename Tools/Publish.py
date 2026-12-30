@@ -129,6 +129,15 @@ def publish(cfg, tag, files, saved_tests):
         data = run(gh, 'api', '--paginate', '--slurp', f'repos/{repo}/releases?per_page=100')
         return {r['tag_name']: r for page in json.loads(data) for r in page}
 
+    def await_release(ready):
+        # GitHub's paged list can lag a successful draft, upload or edit request.
+        for delay in (0, 2, 3, 5, 8, 13, 21):
+            time.sleep(delay)
+            current = releases().get(tag)
+            if current and ready(current):
+                return current
+        raise SystemExit('Remote release is not ready. Re-run the verified build to resume.')
+
     def release(*args):
         return run(gh, 'release', *args, '--repo', repo)
 
@@ -138,6 +147,17 @@ def publish(cfg, tag, files, saved_tests):
             meta['permissions']['push'], 'Check GitHub identity, repo and permission')
     published = releases()
     if tag in published and not published[tag]['draft']:
+        # Recover a completed release if the process exited before persisting its local receipt.
+        previous = OUT / 'releases' / tag / 'state.json'
+        if previous.is_file():
+            receipt = json.loads(previous.read_text('utf8'))
+            if (receipt.get('parent') == cfg.get('head') and receipt.get('commit') and
+                    receipt['commit'] == api(f'repos/{repo}/git/ref/tags/{tag}')['object']['sha'] and
+                    receipt['commit'] == api(f'repos/{repo}/branches/main')['commit']['sha'] and
+                    {a['name']: a.get('digest') for a in published[tag]['assets']} ==
+                    {k: 'sha256:' + v for k, v in receipt['digests'].items()}):
+                cfg.update(head=receipt['commit'], files=sorted(receipt['files']))
+                write_json(SETTINGS, cfg)
         print('Already published. Skipping', published[tag]['html_url'])
         return
     require(all(number(t) < number(tag) for t in published if t != tag and
@@ -186,7 +206,8 @@ def publish(cfg, tag, files, saved_tests):
         git('tag', tag, commit)
     require(git('rev-parse', tag) == commit, 'Unexpected tag')
     if head != commit:
-        git('push', '--atomic', 'origin', 'HEAD:refs/heads/main', 'refs/tags/' + tag)
+        # Send a sized request through proxies that reject large chunked Git uploads.
+        git('-c', 'http.version=HTTP/1.1', '-c', 'http.postBuffer=134217728', 'push', '--atomic', 'origin', 'HEAD:refs/heads/main', 'refs/tags/' + tag)
     require(api(f'repos/{repo}/git/ref/tags/{tag}')['object']['sha'] == commit and
             api(f'repos/{repo}/branches/main')['commit']['sha'] == commit, 'Check tag or branch')
     if tag not in published:
@@ -197,8 +218,7 @@ def publish(cfg, tag, files, saved_tests):
                          "引擎代码采用 MIT 许可证，数据来源见 NOTICE.md。游戏和外部素材单独管理。\n",
                          encoding='utf8')
         release('create', tag, '--draft', '--verify-tag', '--title', 'MAJOTO ' + tag[1:], '--notes-file', str(notes))
-    draft = releases()[tag]
-    require(draft['draft'], 'Release already published')
+    draft = await_release(lambda entry: entry['draft'])
     existing = {a['name'] for a in draft['assets']}
     for name in saved['digests']:
         if name not in existing:
@@ -208,11 +228,9 @@ def publish(cfg, tag, files, saved_tests):
         return {a['name']: a.get('digest') for a in entry['assets'] if a['state'] == 'uploaded'} == {
             name: 'sha256:' + d for name, d in saved['digests'].items()}
 
-    draft = releases()[tag]
-    require(draft['draft'] and verified(draft), 'Draft asset digest mismatch')
+    await_release(lambda entry: entry['draft'] and verified(entry))
     release('edit', tag, '--draft=false', '--latest')
-    final = api(f'repos/{repo}/releases/tags/{tag}')
-    require(not final['draft'] and verified(final), 'Release verification failed')
+    final = await_release(lambda entry: not entry['draft'] and verified(entry))
     cfg.update(head=commit, files=sorted(files))
     write_json(SETTINGS, cfg)
     print(final['html_url'])
