@@ -11,7 +11,7 @@
 | 参与者 | 工作内容 |
 | --- | --- |
 | [nikaitong-hiro](https://github.com/nikaitong-hiro) | 项目发起与维护，确定引擎设计方向 |
-| **GPT**（OpenAI 的 AI 编程助手） | 参与编写和修改引擎代码、编写测试及整理技术文档 |
+| **GPT-6.3Astra**（OpenAI 的 AI 编程助手） | 参与编写和修改引擎代码、编写测试及整理技术文档 |
 
 ## 技术演示与开发记录
 
