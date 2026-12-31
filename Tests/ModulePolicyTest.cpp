@@ -8,8 +8,18 @@ int main(){
         check(!d.revision.empty()&&!d.test.empty()&&!d.tiers.empty()&&all.emplace(d.id).second);
         parse(d.optional);
     }
-    check(all.size()==22&&describe("flowbox").test=="Physics.FlowBox"&&describe("flight").schema==9);
+    check(all.size()==23&&describe("flowbox").test=="Physics.FlowBox"&&describe("flight").schema==9);
     check(describe("gasflow").test=="Physics.GasFlow"&&describe("gasflow").tiers=="2,3");
+    Package tracks{{"trackenergy"},{},{},{"trackenergy"}};
+    Settings local;
+    local.set(Level::region,"trackenergy",Choice::off);
+    check(resolve(tracks,local).enabled.empty());
+    local.set(Level::device,"trackenergy",Choice::on);
+    check(resolve(tracks,local).enabled==tracks.compiled);
+    tracks.excluded=tracks.compiled;
+    try{resolve(tracks,local);return 5;}catch(const std::invalid_argument& e){
+        check(std::string_view(e.what()).find("device -> trackenergy")!=std::string_view::npos);
+    }
     Package volume{{"gasvolume"},{"gasflow"},{"flowbox"},parse("gasflow,gasvolume")};
     check(resolve(volume,{}).enabled==parse("gasflow,gasvolume"));
     Settings focused;

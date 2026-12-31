@@ -1,4 +1,4 @@
-# MAJOTO 0.9.3 · 3D game engine
+# MAJOTO 0.9.4 · 3D game engine
 
 [简体中文](README.md) · **English**
 
@@ -14,6 +14,10 @@ MAJOTO is a C++20 engine prototype for Windows x64 with a Direct3D 12 renderer, 
 | --- | --- |
 | [nikaitong-hiro](https://github.com/nikaitong-hiro) | Project founder and maintainer. Sets the direction for engine design. |
 | **GPT-6.3Astra** | Helped write and revise engine code, write tests and prepare technical documentation. |
+
+## What's new in 0.9.4
+
+Tracks can brake independently. A reduced free-turbine model supplies drive power, and the optional [trackenergy module](Docs/TrackEnergy.md) measures drive work, external loads, slip, rolling resistance and braking over 200 ms of simulation time. It also builds as a standalone C++20 library. The [fixed-wing model](Docs/FixedWing.md) updates the neutral wing sections and leading-edge schedules of two aircraft.
 
 ## What's new in 0.9.3
 

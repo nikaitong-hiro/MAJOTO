@@ -1,6 +1,7 @@
 #include "Physics/TrackContact.hpp"
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 using T=ge::physics::TrackContact<2>;
 void check(bool ok,const char* msg){if(!ok)throw std::runtime_error(msg);}
@@ -43,6 +44,25 @@ int main()try{
     check(r.heat==0.&&v.forward==0.&&v.yaw==0.&&v.belt[0]>0.,"free belt");
     v={};T::advance(spec,contact,v,{}, {0.,100.,240.},.01);
     check(v.right>0.&&v.yaw>0.,"free wrench");
+    // Without ground forces a side brake can only take energy from its own belt.
+    for(int side:{0,1})for(double direction:{-1.,1.}){
+        T::Control brake{};
+        brake.sideBrake[side]=3000.;
+        v={};v.belt={direction*.05,direction*.05};
+        const double before=energy();
+        auto stopped=T::advance(spec,contact,v,brake,{},.01);
+        check(v.belt[side]==0. && v.belt[1-side]==direction*.05,"independent brake");
+        check(std::abs(before-energy()-stopped.brakeLoss)<1.e-9,"side brake energy");
+        auto idle=T::advance(spec,contact,v,brake,{},.01);
+        check(v.belt[side]==0. && idle.brakeLoss==0.,"side brake reversal");
+    }
+    for(double force:{-1.,std::numeric_limits<double>::infinity(),std::numeric_limits<double>::quiet_NaN()}){
+        T::Control brake{};brake.sideBrake[0]=force;
+        bool rejected=false;
+        try{T::advance(spec,contact,v,brake,{},.01);}catch(const std::invalid_argument&){rejected=true;}
+        check(rejected,"invalid side brake");
+    }
+    std::cout<<"PASS passive side braking, left/right, both directions, no reversal, invalid inputs\n";
     contact[0].normal=-1.;
     bool bad=false;
     try{T::advance(spec,contact,v,{},{},.01);}catch(const std::invalid_argument&){bad=true;}

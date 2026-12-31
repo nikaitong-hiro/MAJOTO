@@ -19,6 +19,7 @@ MAJOTO_MODULE("substance","1.0","","","2,3",1,"Physics.Substance","Physics/Subst
 MAJOTO_MODULE("liquid","1.0","substance,electric,thermal","reaction","2,3",1,"Physics.Liquid","Physics/Liquid.cpp")
 MAJOTO_MODULE("reaction","1.0","substance","","2",1,"Physics.Conversion","Physics/Conversion.cpp")
 MAJOTO_MODULE("orbital","1.0","space,substance,electric,thermal","","2,3",1,"Physics.Orbital","Physics/Orbital.cpp")
+MAJOTO_MODULE("trackenergy","1.0","","","2",0,"Physics.TrackEnergy","Physics/TrackEnergy.cpp")
 MAJOTO_MODULE("flowbox","1.0","","","2,3",1,"Physics.FlowBox","Physics/FlowBox.cpp")
 MAJOTO_MODULE("gasflow","1.0","","","2,3",1,"Physics.GasFlow","Physics/GasFlow.cpp")
 MAJOTO_MODULE("gasvolume","1.0","gasflow","","2,3",1,"Physics.GasVolume","Physics/GasVolume.cpp")

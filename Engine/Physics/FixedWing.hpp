@@ -5,6 +5,15 @@
 #include <string>
 
 namespace ge::physics {
+// Normalized travel shared by the strip solver and articulated mesh.
+// Su-27 maneuver/landing travel ratio comes from the two mesh tracks.
+// The incidence schedule is game tuning, not a flight-manual control law.
+[[nodiscard]] constexpr double su27Leading(double flaps,double alphaDegrees){
+    const double t=(alphaDegrees-5.)/11.;
+    const double u=t<=0.?0.:t>=1.?1.:t*t*(3.-2.*t);
+    const double maneuver=.63*u;
+    return flaps>maneuver?flaps:maneuver;
+}
 struct FlightInput {
     double power{},pitch{},roll{};
     bool brake{};

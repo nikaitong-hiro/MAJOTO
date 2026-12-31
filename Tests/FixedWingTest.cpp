@@ -9,6 +9,10 @@
 
 namespace {
 using ge::physics::FixedWing;
+static_assert(ge::physics::su27Leading(0.,5.)==0.);
+static_assert(ge::physics::su27Leading(0.,10.5)==.315);
+static_assert(ge::physics::su27Leading(0.,18.)==.63);
+static_assert(ge::physics::su27Leading(.9,16.)==.9);
 using ge::physics::FlightInput;
 constexpr double step=1./120.;
 

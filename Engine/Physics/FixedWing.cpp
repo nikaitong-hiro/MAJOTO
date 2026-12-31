@@ -48,7 +48,7 @@ constexpr Profile fleet[]{
 // Cache the fixed planform terms. Force and velocity are still evaluated per step.
 struct WingFit {
     double slope{},twistOffset{},tailPitch{},tailYaw{};
-    std::array<double,WingLoads::count> gradient{},highLift{},lateral{};
+    std::array<double,WingLoads::count> gradient{},highLift{},leading{},lateral{};
     explicit WingFit(const shape::Mesh& mesh){
         double liftSum=0.,armSum=0.;
         const double ar=mesh.span*mesh.span/mesh.area;
@@ -58,6 +58,7 @@ struct WingFit {
                 (2.+std::sqrt(4.+ar*ar*(1.+s.sweepTan*s.sweepTan)));
             gradient[i]=liftGradient;
             highLift[i]=(s.flapArea*std::sin(rad*s.flapDeg)+.25*s.slatArea*std::sin(rad*s.slatDeg))/s.area;
+            leading[i]=.25*s.slatArea*std::sin(rad*s.slatDeg)/s.area;
             lateral[i]=s.rollArea*std::sin(rad*s.rollDeg)/s.area;
             liftSum+=2.*s.area*highLift[i];
             armSum+=2.*s.y*s.area*lateral[i];
@@ -68,6 +69,7 @@ struct WingFit {
         if(!(liftSum>0. && armSum>0.))throw std::logic_error("Incomplete control surface geometry");
         for(int i=0;i<WingLoads::count;++i){
             highLift[i]*=mesh.area/liftSum;
+            leading[i]*=mesh.area/liftSum;
             lateral[i]*=mesh.area*mesh.span/armSum;
         }
         // Non-dimensional empennage volumes modulate damping and fin response.
@@ -234,10 +236,12 @@ Forces aerodynamic(const Profile& p,Air air,math::Vec3 velocity,math::Vec3 omega
     const double overload=blend(.94,1.17,excess(envelopeData,air));
     const double cd0=p.drag+.035*gear+.077*spoiler+.042*overload;
     const auto& mesh=*p.mesh;
+    const double extra=p.mesh==shape::aircraft+2 && velocity.x>0.?
+        su27Leading(flaps,std::atan2(velocity.z,velocity.x)/rad)-flaps:0.;
     for(int i=0;i<WingLoads::count;++i){
         const auto& wing=mesh.stations[i];
         const double area=wing.area,arm=wing.y;
-        const double deployed=fit(p).highLift[i]*flaps;
+        const double deployed=fit(p).highLift[i]*flaps+fit(p).leading[i]*extra;
         const double high=ceiling(p,deployed);
         const double delta=fit(p).lateral[i]*roll;
         const double twist=wing.incidence-mesh.incidence;
