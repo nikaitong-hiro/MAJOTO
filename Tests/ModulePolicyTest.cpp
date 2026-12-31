@@ -8,7 +8,7 @@ int main(){
         check(!d.revision.empty()&&!d.test.empty()&&!d.tiers.empty()&&all.emplace(d.id).second);
         parse(d.optional);
     }
-    check(all.size()==23&&describe("flowbox").test=="Physics.FlowBox"&&describe("flight").schema==9);
+    check(all.size()==24&&describe("freeassembly").test=="Physics.FreeAssembly"&&describe("flowbox").test=="Physics.FlowBox"&&describe("flight").schema==9);
     check(describe("gasflow").test=="Physics.GasFlow"&&describe("gasflow").tiers=="2,3");
     Package tracks{{"trackenergy"},{},{},{"trackenergy"}};
     Settings local;

@@ -82,6 +82,10 @@ struct FixedWing {
     // Keep the same moment coefficient in the solver, tooling and aircraft.
     [[nodiscard]] double trim_degrees() const{return 5.*(cgTrim_/.40);}
     [[nodiscard]] const SurfaceState& surfaces() const{return surfaces_;}
+    // -1 delegates to a training controller. Player selections survive mode
+    // changes, pauses, and the departure / approach height thresholds.
+    [[nodiscard]] int gear_mode() const{return gearMode_;}
+    bool set_gear_mode(int mode);
     [[nodiscard]] int flap_mode() const{return flapMode_;}
     void set_flap_mode(int mode); // -1 automatic, 0 clean, 1 half, 2 full
     void step(FlightInput input,double dt,double terrainHeight,bool runway);
@@ -135,7 +139,7 @@ struct FixedWing {
     void decode(const std::string& text);
 
 private:
-    int type_{},selected_{},flapMode_=-1;
+    int type_{},selected_{},flapMode_=-1,gearMode_=-1;
     SurfaceState surfaces_{};
     LoadSheet dispatch_=airframes[0].standard;
     double burned_{},cgTrim_{},heat_{};

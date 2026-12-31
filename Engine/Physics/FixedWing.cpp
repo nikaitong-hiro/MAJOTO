@@ -1,5 +1,6 @@
 #include "Physics/FixedWing.hpp"
 #include "Physics/AirMotion.hpp"
+#include "Physics/ActuatorTravel.hpp"
 #include "Physics/AircraftMotion.hpp"
 #include "Physics/MeasuredWings.hpp"
 #ifdef MAJOTO_ACTUATOR_TIMES
@@ -702,6 +703,10 @@ double FixedWing::neutral_alpha() const{
     return trim_alpha(p,air_at(position.y,tas),tas,bank,flaps);
 }
 
+bool FixedWing::set_gear_mode(int mode){
+    if(mode< -1||mode>1||failed||(grounded&&mode==0))return false;
+    gearMode_=mode;return true;
+}
 void FixedWing::set_flap_mode(int mode){
     require(mode>=-1 && mode<=2);
     flapMode_=mode;
@@ -787,9 +792,12 @@ void FixedWing::integrate(FlightInput input,double dt,double terrainHeight,bool 
     const double qS=.5*air.density*airspeed*airspeed*p.area;
     const double chord=p.area/p.span;
     const double halfSpeed=.5/std::max(20.,airspeed);
+    // A slower high-lift mechanism must not make the trim response
+    // instantaneous. Keep the original limit for faster mechanisms.
+    const double trimStep=dt*std::min(.116,.88*travel::flapRate(type_,.215));
     const auto groundRotation=[&](double target){
         // Residual nose-down moment until the stabilizer catches flap travel.
-        flapTrim_=move_toward(flapTrim_,flaps,.116*dt);
+        flapTrim_=ActuatorTravel::step(flapTrim_,flaps,trimStep);
         // On the runway the nose also settles under the support and weight
         // moment, even when the tail loses aerodynamic authority.
         const double scale=qS*chord/m.iyy;
@@ -811,8 +819,8 @@ void FixedWing::integrate(FlightInput input,double dt,double terrainHeight,bool 
         if(!runway){fail(terrainHeight);return;}
         position.y=terrainHeight;
         vertical=bank=0.;
-        gear=move_toward(gear,1.,dt*travel::gearRate(type_,.85));
-        flaps=move_toward(flaps,flapMode_<0?1.:.5*flapMode_,dt*travel::flapRate(type_,.58));
+        gear=ActuatorTravel::step(gear,1.,dt*travel::gearRate(type_,.85));
+        flaps=ActuatorTravel::step(flaps,flapMode_<0?1.:.5*flapMode_,dt*travel::flapRate(type_,.58));
         surfaces_.aileron=input.roll;surfaces_.elevator=input.pitch;surfaces_.rudder=pedal_;
         const double automatic=throttle>=.85 && indicated>=p.rotate*.93?.82:0.;
         const double demand=std::abs(input.pitch)>.01?input.pitch:automatic;
@@ -858,10 +866,10 @@ void FixedWing::integrate(FlightInput input,double dt,double terrainHeight,bool 
     if(departing_ && (relativeClimb>=(p.fighter?620.:105.) || input.pitch<-.25 || throttle<.35)) departing_=false;
     if(!departing_ && height<340. && vertical<-.45 && indicated<130.) approach_=true;
     if(height>475. || (vertical>2. && throttle>.7)) approach_=false;
-    const bool gearDesired=approach_ || (departing_ && relativeClimb<30.);
+    const bool gearDesired=gearMode_<0?(approach_ || (departing_ && relativeClimb<30.)):gearMode_==1;
     const bool flapsDesired=approach_ || (departing_ && (relativeClimb<75. || indicated<p.rotate*1.19));
-    gear=move_toward(gear,gearDesired?1.:0.,dt*travel::gearRate(type_,.32));
-    flaps=move_toward(flaps,flapMode_<0?(flapsDesired?1.:0.):.5*flapMode_,dt*travel::flapRate(type_,.215));
+    gear=ActuatorTravel::step(gear,gearDesired?1.:0.,dt*travel::gearRate(type_,.32));
+    flaps=ActuatorTravel::step(flaps,flapMode_<0?(flapsDesired?1.:0.):.5*flapMode_,dt*travel::flapRate(type_,.215));
     // Preserve the air-relative world vector independently of the turning nose.
     const math::Vec3 relative=forward(heading+airSlip_)*speed+math::Vec3{0.,vertical,0.};
     const math::Vec3 angles{bank*rad,pitch*rad,heading*rad};
@@ -878,7 +886,7 @@ void FixedWing::integrate(FlightInput input,double dt,double terrainHeight,bool 
     // Keep the long tail clear while the main wheels are just leaving the ground.
     const double upper=(p.prop && departing_)?std::clamp(8.25+1.8*relativeClimb,8.25,28.):28.;
     const double desiredPitch=std::clamp(gamma+neutral+control,-24.,upper);
-    flapTrim_=move_toward(flapTrim_,flaps,.116*dt);
+    flapTrim_=ActuatorTravel::step(flapTrim_,flaps,trimStep);
 
     // Automatic coordination and the flare request rates. The same bounded
     // yaw moment must accelerate the fin in manual and assisted modes.
@@ -968,10 +976,10 @@ void FixedWing::integrate(FlightInput input,double dt,double terrainHeight,bool 
     groundLockout_=1.1;
 }
 
-std::string FixedWing::encode() const{return encode_version(dispatch_.potableMg?9:8);}
+std::string FixedWing::encode() const{return encode_version(gearMode_>=0?10:dispatch_.potableMg?9:8);}
 
 std::string FixedWing::encode_version(int version) const{
-    std::string value=version==1?"FW1":version==2?"FW2":version==3?"FW3":version==4?"FW4":version==5?"FW5":version==6?"FW6":version==7?"FW7":version==8?"FW8":"FW9";
+    std::string value=version==1?"FW1":version==2?"FW2":version==3?"FW3":version==4?"FW4":version==5?"FW5":version==6?"FW6":version==7?"FW7":version==8?"FW8":version==9?"FW9":"FW10";
     append(value,type_);append(value,int(grounded));append(value,int(failed));
     append(value,int(departing_));append(value,int(approach_));
     for(double field:{position.x,position.y,position.z,speed,vertical,heading,pitch,bank,
@@ -1001,6 +1009,7 @@ std::string FixedWing::encode_version(int version) const{
         append(value,engines_[0].reheat);append(value,engines_[1].reheat);
     }
     if(version>=9)append(value,dispatch_.potableMg);
+    if(version>=10)append(value,gearMode_);
     return value;
 }
 
@@ -1009,7 +1018,8 @@ void FixedWing::decode(const std::string& text){
     Fields fields{text};
     const auto version=fields.next();
     const bool legacy=version=="FW1";
-    const bool potable=version=="FW9";
+    const bool selector=version=="FW10";
+    const bool potable=selector||version=="FW9";
     const bool augmented=potable||version=="FW8";
     const bool controls=augmented || version=="FW7";
     const bool loaded=controls || version=="FW6";
@@ -1095,7 +1105,11 @@ void FixedWing::decode(const std::string& text){
     }
     if(potable){
         next.dispatch_.potableMg=fields.read<std::int64_t>();
-        require(next.dispatch_.potableMg>0&&valid_load(next.type_,next.dispatch_));
+        require(next.dispatch_.potableMg>=(selector?0:1)&&valid_load(next.type_,next.dispatch_));
+    }
+    if(selector){
+        next.gearMode_=fields.read<int>();
+        require(next.gearMode_==1||next.gearMode_==0);
     }
     require(next.grounded ? (next.vertical==0. && !next.departing_ && !next.approach_) : next.groundLockout_==0.);
     require(!next.grounded || next.failed || next.bank==0.);
@@ -1104,7 +1118,7 @@ void FixedWing::decode(const std::string& text){
             next.throttle==0. && next.thrust_==0. && next.airSlip_==0. && next.wheelSide_==0. &&
             !next.departing_ && !next.approach_ && next.groundLockout_==0.));
     require(!next.departing_ || !next.approach_);
-    require(next.encode_version(legacy?1:version=="FW2"?2:version=="FW3"?3:version=="FW4"?4:potable?9:augmented?8:controls?7:loaded?6:5)==text);
+    require(next.encode_version(legacy?1:version=="FW2"?2:version=="FW3"?3:version=="FW4"?4:selector?10:potable?9:augmented?8:controls?7:loaded?6:5)==text);
     // FW3 saved Euler rates and had no yaw state. Preserve its attitude
     // derivative, assuming zero initial heading rate.
     if(version=="FW3" && !next.failed && !next.grounded){

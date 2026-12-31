@@ -1,4 +1,4 @@
-# MAJOTO 0.9.4 · 3D 游戏引擎
+# MAJOTO 0.9.5 · 3D 游戏引擎
 
 **简体中文** · [English](README.en.md)
 
@@ -14,6 +14,10 @@
 | **GPT-6.3Astra** | 参与编写和修改引擎代码、编写测试及整理技术文档 |
 
 ## 技术演示与开发记录
+
+**0.9.5 · 多部件刚体**　[FreeAssembly](Docs/FreeAssembly.md) 从同一局部坐标系的网格提取接触点，让组合物件在离开支架后保持连接并自由翻转。支持重力、偏心冲量、摩擦、碰撞、静止与唤醒。可独立构建或从项目中裁剪。
+
+**水流与空间音效**　[WaterJet](Engine/Physics/WaterJet.hpp) 用 120 Hz 的流量历史计算关阀后的落水延迟、撞击和湿润程度。[SurfaceMixer](Engine/Physics/SurfaceSound.hpp) 按听者位置混合至多八处小型出水设备的水声。模型假设竖直初速度固定、重力均匀、落点在水平面上，最长飞行时间为一秒。运行 `Physics.WaterJet` 检查脉冲、关水、恢复和左右声道。
 
 **0.9.4 · 履带动力与能量收支**　左右履带独立制动，新增简化自由涡轮动力源。可选的 [trackenergy 模块](Docs/TrackEnergy.md) 按模拟时间统计驱动、环境、滑移、滚阻和制动做功。支持独立构建与裁剪。同时更新了[两种固定翼的翼面联动](Docs/FixedWing.md)。
 

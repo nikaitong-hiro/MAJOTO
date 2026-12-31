@@ -1,4 +1,4 @@
-# MAJOTO 0.9.4 · 3D game engine
+# MAJOTO 0.9.5 · 3D game engine
 
 [简体中文](README.md) · **English**
 
@@ -14,6 +14,12 @@ MAJOTO is a C++20 engine prototype for Windows x64 with a Direct3D 12 renderer, 
 | --- | --- |
 | [nikaitong-hiro](https://github.com/nikaitong-hiro) | Project founder and maintainer. Sets the direction for engine design. |
 | **GPT-6.3Astra** | Helped write and revise engine code, write tests and prepare technical documentation. |
+
+## What's new in 0.9.5
+
+[FreeAssembly](Docs/FreeAssembly.md) fits contact points to a group of meshes in a shared rest space. After release the parts move together under gravity, off-centre impulses and friction. Build it alone or exclude it from a project.
+
+[WaterJet](Engine/Physics/WaterJet.hpp) keeps a 120 Hz discharge history. Water already in flight reaches the surface after the valve closes, and the wet patch dries over time. [SurfaceMixer](Engine/Physics/SurfaceSound.hpp) pans up to eight outlets relative to the listener. Each jet assumes a fixed downward launch speed, uniform gravity, a level receiving surface and a flight of at most one second. Run `Physics.WaterJet` to check pulses, shutoff, restore and stereo balance.
 
 ## What's new in 0.9.4
 

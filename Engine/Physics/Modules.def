@@ -23,3 +23,4 @@ MAJOTO_MODULE("trackenergy","1.0","","","2",0,"Physics.TrackEnergy","Physics/Tra
 MAJOTO_MODULE("flowbox","1.0","","","2,3",1,"Physics.FlowBox","Physics/FlowBox.cpp")
 MAJOTO_MODULE("gasflow","1.0","","","2,3",1,"Physics.GasFlow","Physics/GasFlow.cpp")
 MAJOTO_MODULE("gasvolume","1.0","gasflow","","2,3",1,"Physics.GasVolume","Physics/GasVolume.cpp")
+MAJOTO_MODULE("freeassembly","1.0","","","2,3",0,"Physics.FreeAssembly","Physics/FreeAssembly.cpp")

@@ -1,6 +1,7 @@
 #pragma once
 #include "Core/Math.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <numbers>
@@ -19,6 +20,13 @@ struct SurfaceListening {
     double rapids{},fractureAge=-1.,rain{};
     math::Vec3 pumpAt{};
     double pump{},jet{};
+    // Stable slots preserve the filter state of each small emitter.
+    struct Outlet {
+        math::Vec3 at{};
+        double flow{},impact{},spray{}; // normalized
+        bool open{};
+    };
+    std::array<Outlet,8> outlets{};
     bool pickupOnly{}; // isolated equipment vibration monitor
 };
 
@@ -28,6 +36,12 @@ class SurfaceMixer {
     double waterGain{},motorGain{},balance{},bearing{},running{},brake{},master{},enclosed{},deck{};
     double lastStep{},lastRail{},surge{},impact{},boom{},rush{},shower{},drip{};
     double impeller{},pumpLevel{},jetLevel{},pumpPan{};
+    struct OutletVoice {
+        double level{},splash{},pan{},low{},mid{},resonance{},click{},tick{};
+        bool open{};
+    };
+    std::array<OutletVoice,8> voices{};
+    std::uint32_t waterSeed=97687;
     bool awake{};
     double noise(){
         rng=rng*1664525u+1013904223u;
@@ -54,6 +68,21 @@ public:
            !(s.rain>=0.&&s.rain<=1.)||!(s.timber>=0.&&s.timber<=1.)||!(s.rapids>=0.&&s.rapids<=1.)||!std::isfinite(s.fractureAge)||!(s.braking>=0.&&s.braking<=1.)||
            !(std::abs(math::length(s.right)-1.)<.002))throw std::invalid_argument("invalid surface sound scene");
         if(stereo.empty())return;
+        std::array<Source,8> outlet{};
+        std::array<unsigned,8> audible{};
+        int count=0;
+        for(unsigned index=0;index<voices.size();++index){
+            auto& v=voices[index];const auto& e=s.outlets[index];
+            if(!(e.flow>=0.&&e.flow<=1.&&e.impact>=0.&&e.impact<=1.&&e.spray>=0.&&e.spray<=1.))
+                throw std::invalid_argument("invalid outlet level");
+            if(v.open!=e.open){
+                if(awake&&!s.muted)v.click=1.;
+                v.open=e.open;
+            }
+            if(!e.flow&&!e.impact&&v.level+v.splash+v.click<1.e-5)continue;
+            outlet[index]=project(s,e.at,1.75);
+            audible[count++]=index;
+        }
         const auto station=project(s,s.pumpAt,4.);
         const auto sea=project(s,s.water,50.);
         const auto rail=s.passenger?Source{1.,0.}:project(s,s.motor,22.);
@@ -114,9 +143,29 @@ public:
                 pumpSound=pumpLevel*(1020.*rotor+660.*vane+1400.*low)
                          +jetLevel*(2700.*(foam-wind)+1180.*high)*(.9+.1*rotor);
             }
+            // Use an independent noise stream so a faucet cannot change
+            // the waveform of footsteps or the train in a deterministic replay.
+            double jetMid=0.,jetSide=0.;
+            for(int j=0;j<count;++j){
+                auto k=audible[j];auto& v=voices[k];
+                const auto& e=s.outlets[k];const auto& source=outlet[k];
+                v.level+=(e.flow*source.gain-v.level)*.003;
+                v.splash+=(e.impact*source.gain-v.splash)*.002;
+                v.pan+=(source.pan-v.pan)*.001;
+                waterSeed=1664525u*waterSeed+1013904223u;
+                const double white=double(waterSeed>>8)/8388608.-1.;
+                v.low+=(white-v.low)*.044;
+                v.mid+=(white-v.mid)*(.27+.42*e.spray);
+                v.resonance=std::max(v.resonance*.992,white>.997?1.:0.);
+                const double click=advance(v.tick,1110.+625.*v.click)*v.click;
+                v.click*=.996;
+                const double signal=source.gain*click*3400.+v.level*(3100.*(v.mid-v.low)+880.*white*e.spray)
+                    +v.splash*(5700.*v.low+1800.*v.mid*v.resonance);
+                jetMid+=signal;jetSide+=signal*v.pan*.74;
+            }
             auto side=[&](double sign){
                 const auto drops=(1850.+drip*5400.)*((sign>0?n:m)*.6+high*.4)*shower*(1.-.75*enclosed);
-                auto raw=bed+drops+pumpSound*(1.+sign*.66*pumpPan)+surf*(1.+sign*.66*balance)+rails*(1.+sign*.70*bearing);
+                auto raw=bed+drops+jetMid+sign*jetSide+pumpSound*(1.+sign*.66*pumpPan)+surf*(1.+sign*.66*balance)+rails*(1.+sign*.70*bearing);
                 if(s.pickupOnly)raw=pumpSound*(1.+sign*.66*pumpPan);
                 return std::int16_t(std::clamp(raw*master,-30000.,30000.));
             };
