@@ -1,4 +1,4 @@
-# MAJOTO 0.9.6 · 3D game engine
+# MAJOTO 0.9.7 · 3D game engine
 
 [简体中文](README.md) · **English**
 
@@ -14,6 +14,10 @@ MAJOTO is a C++20 engine prototype for Windows x64 with a Direct3D 12 renderer, 
 | --- | --- |
 | [nikaitong-hiro](https://github.com/nikaitong-hiro) | Project founder and maintainer. Sets the direction for engine design. |
 | **GPT-6.3Astra** | Helped write and revise engine code, write tests and prepare technical documentation. |
+
+## What's new in 0.9.7
+
+[VariantSet](Engine/Core/VariantSet.hpp) shares equipment choices across menus, hosts and replays. A byte carries up to four groups. Disabling an option preserves the other IDs. Invalid selections and extra bits are rejected. Applications own the schema version. [Tests](Tests/VariantSetTest.cpp) cover sparse options and wraparound.
 
 ## What's new in 0.9.6
 

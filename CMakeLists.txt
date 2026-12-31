@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 4.2)
-project(MAJOTO VERSION 0.9.6 LANGUAGES CXX)
+project(MAJOTO VERSION 0.9.7 LANGUAGES CXX)
 include(cmake/PhysicsModules.cmake)
 set(MAJOTO_PHYSICS_EXCLUDE "" CACHE STRING "Never package these physics modules")
 option(MAJOTO_PHYSICS_ONLY "Build the selected solvers without the Windows engine and tools" OFF)
@@ -367,6 +367,11 @@ install(FILES Docs/Contracts.md Docs/ShadowAtlas.md Docs/Transmission.md Docs/Le
 install(FILES Docs/Assistant.md DESTINATION Docs)
 if(BUILD_TESTING)
   add_subdirectory(Tests)
+  add_executable(VariantSetTest Tests/VariantSetTest.cpp)
+  target_include_directories(VariantSetTest PRIVATE Engine)
+  target_compile_features(VariantSetTest PRIVATE cxx_std_20)
+  add_test(NAME Core.VariantSet COMMAND VariantSetTest)
+
   add_executable(VoiceBusTest Tests/VoiceBusTest.cpp)
   target_include_directories(VoiceBusTest PRIVATE Engine)
   target_compile_features(VoiceBusTest PRIVATE cxx_std_20)

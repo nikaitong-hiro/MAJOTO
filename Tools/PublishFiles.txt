@@ -101,6 +101,7 @@ cf1c456d3a4a41f9e0f510254f9bac0f0fb2cac4fe454519e89363fc4430a5f3  Content/Terrai
 -  Engine/Core/Math.hpp
 -  Engine/Core/Memory.cpp
 -  Engine/Core/Memory.hpp
+-  Engine/Core/VariantSet.hpp
 -  Engine/Core/VoiceBus.hpp
 -  Engine/Editor/AirPanel.cpp
 -  Engine/Editor/AirPanel.hpp
@@ -407,6 +408,7 @@ cf1c456d3a4a41f9e0f510254f9bac0f0fb2cac4fe454519e89363fc4430a5f3  Content/Terrai
 -  Tests/ValleyTests.cpp
 -  Tests/ViewTests.cpp
 -  Tests/VisibilityTests.cpp
+-  Tests/VariantSetTest.cpp
 -  Tests/VoiceBusTest.cpp
 -  Tests/VolumeBalanceTest.cpp
 -  Tests/VolumeWakeTest.cpp
