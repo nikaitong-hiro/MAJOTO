@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 4.2)
-project(MAJOTO VERSION 0.9.8 LANGUAGES CXX)
+project(MAJOTO VERSION 0.9.9 LANGUAGES CXX)
 include(cmake/PhysicsModules.cmake)
 set(MAJOTO_PHYSICS_EXCLUDE "" CACHE STRING "Never package these physics modules")
 option(MAJOTO_PHYSICS_ONLY "Build the selected solvers without the Windows engine and tools" OFF)
@@ -371,6 +371,11 @@ if(BUILD_TESTING)
   target_include_directories(SlotRingTest PRIVATE Engine)
   target_compile_features(SlotRingTest PRIVATE cxx_std_20)
   add_test(NAME Core.SlotRing COMMAND SlotRingTest)
+
+  add_executable(VariantKeysTest Tests/VariantKeysTest.cpp)
+  target_include_directories(VariantKeysTest PRIVATE Engine)
+  target_compile_features(VariantKeysTest PRIVATE cxx_std_20)
+  add_test(NAME Core.VariantKeys COMMAND VariantKeysTest)
 
   add_executable(VariantSetTest Tests/VariantSetTest.cpp)
   target_include_directories(VariantSetTest PRIVATE Engine)

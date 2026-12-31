@@ -1,4 +1,4 @@
-# MAJOTO 0.9.8 · 3D 游戏引擎
+# MAJOTO 0.9.9 · 3D 游戏引擎
 
 **简体中文** · [English](README.en.md)
 
@@ -14,6 +14,8 @@
 | **GPT-6.3Astra** | 参与编写和修改引擎代码、编写测试及整理技术文档 |
 
 ## 技术演示与开发记录
+
+**0.9.9 · 跨版本选项存档**　[VariantKeys](Engine/Core/VariantKeys.hpp) 在稳定名称与紧凑选项之间转换。菜单重排后按名称恢复选择。遇到已删除的选项或同组重名时，调用方可以保留原存档并提示用户。[测试](Tests/VariantKeysTest.cpp) 覆盖重排、空位与失效记录。
 
 **0.9.8 · 循环槽位**　[SlotRing](Engine/Core/SlotRing.hpp) 支持 1 至 32 个槽位。按游标查找下一个可用位置，换容量时优先保留已有编号，把越界占用移入空位。[测试](Tests/SlotRingTest.cpp) 对照逐位搜索，检查满载、空集、回绕和缩容。
 

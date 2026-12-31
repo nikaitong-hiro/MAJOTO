@@ -1,4 +1,4 @@
-# MAJOTO 0.9.8 · 3D game engine
+# MAJOTO 0.9.9 · 3D game engine
 
 [简体中文](README.md) · **English**
 
@@ -15,7 +15,11 @@ MAJOTO is a C++20 engine prototype for Windows x64 with a Direct3D 12 renderer, 
 | [nikaitong-hiro](https://github.com/nikaitong-hiro) | Project founder and maintainer. Sets the direction for engine design. |
 | **GPT-6.3Astra** | Helped write and revise engine code, write tests and prepare technical documentation. |
 
-## What's new in 0.9.8
+## What's new in 0.9.9
+
+[VariantKeys](Engine/Core/VariantKeys.hpp) maps compact choices to stable keys for storage. Reordering a menu preserves the choice. Missing or ambiguous keys return an empty result so applications can keep the original save. [Tests](Tests/VariantKeysTest.cpp) cover permutations, gaps and invalid records.
+
+## 0.9.8
 
 [SlotRing](Engine/Core/SlotRing.hpp) finds the next eligible slot in a cycle of up to 32 positions. When capacity shrinks it preserves valid indices and moves overflow into the lowest free positions. [Tests](Tests/SlotRingTest.cpp) compare the results with linear search and check wraparound, empty sets, and shrinking capacity.
 

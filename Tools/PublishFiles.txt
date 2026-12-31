@@ -102,6 +102,7 @@ cf1c456d3a4a41f9e0f510254f9bac0f0fb2cac4fe454519e89363fc4430a5f3  Content/Terrai
 -  Engine/Core/Memory.cpp
 -  Engine/Core/Memory.hpp
 -  Engine/Core/SlotRing.hpp
+-  Engine/Core/VariantKeys.hpp
 -  Engine/Core/VariantSet.hpp
 -  Engine/Core/VoiceBus.hpp
 -  Engine/Editor/AirPanel.cpp
@@ -410,6 +411,7 @@ cf1c456d3a4a41f9e0f510254f9bac0f0fb2cac4fe454519e89363fc4430a5f3  Content/Terrai
 -  Tests/ViewTests.cpp
 -  Tests/VisibilityTests.cpp
 -  Tests/SlotRingTest.cpp
+-  Tests/VariantKeysTest.cpp
 -  Tests/VariantSetTest.cpp
 -  Tests/VoiceBusTest.cpp
 -  Tests/VolumeBalanceTest.cpp
