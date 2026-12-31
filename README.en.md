@@ -1,4 +1,4 @@
-# MAJOTO 0.9.5 · 3D game engine
+# MAJOTO 0.9.6 · 3D game engine
 
 [简体中文](README.md) · **English**
 
@@ -14,6 +14,10 @@ MAJOTO is a C++20 engine prototype for Windows x64 with a Direct3D 12 renderer, 
 | --- | --- |
 | [nikaitong-hiro](https://github.com/nikaitong-hiro) | Project founder and maintainer. Sets the direction for engine design. |
 | **GPT-6.3Astra** | Helped write and revise engine code, write tests and prepare technical documentation. |
+
+## What's new in 0.9.6
+
+[VoiceBus](Engine/Core/VoiceBus.hpp) resamples mono speech into 48 kHz stereo. It supports pan, priority, a short crossfade and automatic attenuation of other sounds. The application retains the samples. The audio thread needs no allocation. Run Audio.VoiceBus to verify block boundaries and interruptions.
 
 ## What's new in 0.9.5
 
